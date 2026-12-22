@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: sweety
+      MONGO_INITDB_ROOT_PASSWORD: sweety
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  server:
+    build: ./server
+    environment:
+      MONGODB_URI: mongodb://sweety:sweety@db:27017/?authSource=admin
+      MONGODB_DATABASE: sweety
+      JWT_SECRET: ${JWT_SECRET:-only_for_local_use}
+      CLIENT_URL: http://localhost:8081
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    ports:
+      - "8081:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo_data:
